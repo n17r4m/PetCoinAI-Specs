@@ -1,0 +1,110 @@
+# Infrastructure & Costs
+
+Two distinct infrastructure concerns: **app development and distribution**, and **AI inference**. The first is a one-time and ongoing dev cost; the second is a variable operational cost that scales with users.
+
+## App development complexity
+
+This is not a React Native app or a web app. PetCoinAI is a C++20/Qt6/Skia application targeting six platforms from a single codebase. That's a meaningful distinction for cost estimates.
+
+**What this means in practice:**
+
+- Build toolchain per platform: CMake + Ninja + platform SDKs (Android NDK, Xcode, MSVC, Emscripten). Each platform needs dedicated CI and test environments.
+- Skia must be compiled from source for each target — GPU backends (Vulkan Graphite, OpenGL Ganesh) require careful feature detection and testing per platform.
+- Qt 6.10 licensing: Qt is LGPL for open-source use; commercial license required if distributing closed-source without dynamic linking compliance (~$500–3,500/yr depending on terms).
+- AppImage (Linux), APK (Android), IPA (iOS), WASM bundle, and Windows installer all have separate packaging and signing pipelines.
+
+**The upside**: once the build pipeline is solid, the per-feature marginal cost is low — the C++20 engine is shared across all platforms with no per-platform reimplementation. And a desktop overlay widget has distribution advantages that mobile-only apps don't: no app store gatekeeping for the core desktop experience.
+
+**Founder time allocation**: expect the majority of pre-launch engineering effort to go into build system, rendering stability, and platform quirks rather than feature work. This is front-loaded — later development accelerates significantly once each platform is settled.
+
+## AI architecture
+
+```
+User query (app)
+      │ DDP over WebSocket
+      ▼
+ Meteor server (routing layer)
+      │
+  ┌───┴────────────────────┐
+  │                        │
+  ▼                        ▼
+Self-hosted model      Cloud AI (Gemini / GPT-4)
+(~80% of queries)      (~20% of queries)
+  │                        │
+  └────────────────────────┘
+                │
+     Structured response → client
+```
+
+### Self-hosted (routine queries)
+
+- Hardware: GPU server with quantized open-weight models (LLaMA 3 / Mistral, vet-domain fine-tuned)
+- Handles: symptom lookups, breed info, feeding guides, activity suggestions, basic triage
+- Cost: electricity only — ~$0.001–0.005 per query
+- Latency: low, no external network hop
+
+### Cloud callout (full analysis)
+
+- Triggered by: complex multi-symptom cases, rare conditions, media analysis, explicit "full analysis" requests
+- Provider: Gemini Flash for cost efficiency, Gemini Pro / GPT-4o for PLATINUM/DIAMOND tier
+- Cost: ~$0.01–0.05 per query
+- Gated by CNU tokens or plan tier — caps cloud spend and creates token utility
+
+## Hardware cost estimate
+
+| Component | Est. cost | Notes |
+|---|---|---|
+| GPU server (2× RTX 3090 or equiv.) | $3,000–6,000 | Used/refurb, adequate for launch |
+| Networking / rack / UPS | $500–1,000 | Home lab or colo |
+| **Total hardware capex** | **~$4,000–7,000** | One-time, phaseable |
+
+Start with one GPU, add as query volume warrants.
+
+## Ongoing monthly operational costs
+
+| Item | Bootstrap (<500 users) | Growth (1K–10K users) | Scale (10K–100K users) |
+|---|---|---|---|
+| Server electricity | $80 | $120 | $200–400 |
+| Colocation / hosting | $0 (home) | $50–150 | $200–500 |
+| Cloud AI (callouts) | $20–50 | $200–800 | $2,000–8,000 |
+| Meteor server hosting | $20–50 | $50–200 | $300–800 |
+| RPC / blockchain reads | $10–20 | $20–50 | $50–200 |
+| Qt commercial license | $0 (LGPL) | $40–290 | $40–290 |
+| Domain, misc | $20 | $20 | $30 |
+| **Total monthly infra** | **~$150–220** | **~$500–1,630** | **~$2,820–10,230** |
+
+:::info[Bootstrap viability]
+At 1,000 subscribers on the Basic plan, direct revenue is ~$990/mo. Infra runs ~$500–700/mo. **Cash-flow positive before any OTC sales or sponsorships.** The C++20/Qt stack has higher upfront complexity but not higher ongoing hosting cost.
+:::
+
+## AI cost per user (monthly estimate)
+
+| | Self-hosted | Cloud | Total/user/mo |
+|---|---|---|---|
+| 15 routine queries | $0.075 | — | $0.075 |
+| 0.5 cloud analyses | — | $0.015 | $0.015 |
+| **Total** | | | **~$0.09** |
+
+At $0.99 direct margin per Basic subscriber, AI costs consume ~9%. Healthy. Pro and Elite subscribers generate more queries but pay proportionally more, keeping margin stable.
+
+## Smart contract costs
+
+Gnosis Chain gas is sub-cent. One-time costs:
+
+| Item | Cost |
+|---|---|
+| Contract deployment | ~$50–200 gas total |
+| Security audit | $8,000–20,000 (non-negotiable) |
+| Ongoing RPC | Negligible |
+
+## Build and distribution costs
+
+| Item | Cost |
+|---|---|
+| Apple Developer Program | $99/yr |
+| Google Play | $25 one-time |
+| Qt commercial license (optional) | $500–3,500/yr |
+| Code signing (Windows EV cert) | $200–400/yr |
+| CI/CD (GitHub Actions or self-hosted) | $0–50/mo |
+
+These are fixed regardless of user count — they don't scale.

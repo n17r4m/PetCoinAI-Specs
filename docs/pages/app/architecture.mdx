@@ -1,0 +1,88 @@
+# Architecture
+
+## Shared Engine (`shared/`)
+
+The core of the product. A platform-agnostic C++20 library (`pet_shared`) with four submodules:
+
+| Submodule | Contents |
+|---|---|
+| `api/` | Public API: `Engine` (`Create`, `Tick`, `Render`, `OnPointer`, `PollEvent`), `EngineConfig`, `EngineEvent` |
+| `core/` | `EngineImpl` — state, gesture handling, cadence management, splash rendering |
+| `input/` | `GestureRecognizer` — converts raw pointer events to semantic gestures (Tap, DoubleTap, ShortPress, MediumPress, Hold, Drag) |
+| `draw/` | `RenderPet()` — draws the pet sprite to an `SkCanvas` given a `DrawState` (time, wobble, mood) |
+
+All shared logic lives here. Platform shells are intentionally thin wrappers.
+
+## Platform Shells (`platforms/`)
+
+### Desktop (`platforms/desktop/`)
+
+| Component | Role |
+|---|---|
+| `EngineHost` | QObject that owns the `pet::Engine`, drives the tick timer, dispatches render |
+| `SkiaItem` | `QQuickPaintedItem` — CPU/raster Skia rendering path |
+| `GpuRenderItem` | `QQuickItem` — GPU rendering via Vulkan Graphite or OpenGL Ganesh |
+| `GraphiteSync` | GPU render synchronization helper |
+| `BackendResolver` | Detects available render backend at startup (Vulkan → OpenGL → CPU) |
+| `TrayController` | System tray icon integration |
+| `AppLocalState` | Persistent local settings |
+| `Main.qml` | QML UI — overlay widget mode and main window mode |
+
+### Android (`platforms/android/`)
+Qt for Android shell with custom `AndroidManifest.xml`.
+
+### WASM (`platforms/wasm/`)
+Qt WASM shell for browser deployment. Served with the required COOP/COEP headers for future threading/WebGPU.
+
+## Rendering pipeline
+
+Backend is selected at runtime:
+
+```
+--render=auto   →   Vulkan (Graphite) → OpenGL (Ganesh) → CPU fallback
+--render=cpu    →   SkiaItem (raster, QQuickPaintedItem)
+--render=gpu    →   GpuRenderItem (scene-graph integration)
+```
+
+Skia compile-time features (`SK_GRAPHITE`, `SK_GANESH`, `SK_GL`, `SK_VULKAN`, `PET_SKIA_SVG`) are auto-detected from the Skia build's `args.gn` and propagated via `target_compile_definitions`.
+
+## Backend (`server/`)
+
+Meteor + React + TypeScript. Responsible for:
+- Real-time sync via **Meteor DDP** publications and subscriptions
+- Wallet link verification and tier snapshot caching
+- Entitlement resolution (on-chain tier + billing plan)
+- AI vet pipeline orchestration (LLM callouts, OCR, result persistence)
+- Billing webhook processing (Apple, Google, PayPal)
+- Staking snapshot indexing
+
+Meteor's reactivity model means clients see state updates incrementally as they happen — no polling.
+
+## Data flow
+
+```
+Qt app (C++/QML)
+    │  DDP over WebSocket
+    ▼
+Meteor server
+    ├── reads AccessGating.sol (on-chain, via RPC)
+    ├── calls AI providers (self-hosted LLM + cloud callouts)
+    ├── processes billing webhooks
+    └── publishes reactive data sets back to client
+```
+
+Offline behavior is first-class: the C++20 engine and local Qt state keep the widget functional with no connection. Sync reconciles when connectivity returns.
+
+## CMake structure
+
+```
+CMakeLists.txt              ← root, wires shared + platforms + tests
+├── shared/CMakeLists.txt   ← builds pet_shared static lib
+├── platforms/CMakeLists.txt
+│   └── desktop/            ← Qt app target (PET_BUILD_APP=ON)
+└── tests/CMakeLists.txt    ← CTest targets (gesture_tests, render_tests)
+```
+
+Key options:
+- `PET_BUILD_APP` (default ON) — build the Qt UI shell
+- `PET_BUILD_TESTS` (default ON) — build CTest suite

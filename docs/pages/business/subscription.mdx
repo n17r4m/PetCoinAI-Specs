@@ -1,0 +1,95 @@
+# Subscription Mechanics
+
+The $5.99/mo subscription is the heart of the business model. Every dollar has a designated purpose, and the split is the key to making early participation financially interesting.
+
+## The $5.99 split
+
+```
+$5.99 monthly payment
+  ├── $0.99  → Project operating costs (direct revenue)
+  └── $5.00  → Liquidity Pool + token issuance
+                 ├── $5.00 added to CNU/stablecoin LP
+                 └── Equivalent CNU from reserve → subscriber's wallet
+```
+
+**The subscriber receives tokens.** They didn't "spend" the $5 — they converted it into a position. If the token appreciates, they made money. If it doesn't, they got a pet app for $0.99/mo and own tokens they can sell.
+
+## Why route to the LP instead of directly buying on-market?
+
+Buying directly on the DEX with every subscription payment would create predictable buy pressure that bots can front-run, and at scale would cause price spikes that hurt new subscribers.
+
+Instead, we:
+1. Issue tokens from our **reserve supply** to the subscriber at current spot price
+2. Add the $5 fiat value to the LP as the paired asset (stablecoin or xDAI)
+
+This deepens liquidity smoothly. The LP grows. Price is supported. No front-running.
+
+## Token issuance example
+
+Suppose CNU is priced at $0.01:
+- Subscriber pays $5.99
+- Project takes $0.99
+- $5 buys 500 CNU from reserve at $0.01
+- 500 CNU sent to subscriber wallet
+- $5 in stablecoin added to the LP alongside the CNU
+
+At 1,000 subscribers, that's $5,000/mo flowing into the LP. At 10,000 subscribers, $50,000/mo. This is a compounding LP depth mechanism tied directly to subscriber growth.
+
+## Reserve supply management
+
+The reserve supply that backs subscriber issuance needs to be budgeted carefully:
+
+| Monthly subscribers | Tokens issued/mo @ $0.01 | Reserve drawdown |
+|---|---|---|
+| 500 | 250,000 CNU | Negligible vs. total supply |
+| 5,000 | 2,500,000 CNU | Monitor rate |
+| 50,000 | 25,000,000 CNU | Replenish from fee accrual |
+
+As the token price rises (driven by deeper LP and organic demand), fewer tokens are issued per $5 — this is self-correcting. At $0.10/CNU, each subscriber receives 50 CNU instead of 500.
+
+## Set-and-forget positioning
+
+The subscription is marketed as **set-and-forget** for pet owners who don't want to think about crypto:
+
+> "Turn on the subscription. Your $5/mo quietly accumulates tokens in your wallet. Check back in two years."
+
+This removes the cognitive burden of "should I buy more / when do I sell" and turns it into a simple savings-like behavior — except the asset is a token that appreciates with adoption.
+
+## Cancellation and token retention
+
+On cancellation, the subscriber **keeps their tokens**. They've already been issued. This is intentional:
+- Reduces churn (people hesitate to leave if it means abandoning their accumulated position)
+- Cancellers remain token holders → still advocates, still have skin in the game
+
+## On-chain payment infrastructure
+
+The payment split is not just a policy — it is enforced on-chain by the deployed **`SplitBuy` contract**. When a subscriber pays, the contract atomically splits the gross amount: 20% to the dev wallet, 80% to the holdings wallet. No manual accounting, no trust required. The subscriber (and anyone else) can verify the split happened correctly by reading the `PaymentReceived` event on-chain.
+
+`SplitBuy` accepts native coin (xDAI on Gnosis, ETH on mainnet) and whitelisted ERC-20 tokens, meaning future subscription payments could be taken in USDC, DAI, or even CNU itself without redeploying any infrastructure.
+
+**Deployed addresses**: Gnosis `0xe90d2f145...`, Ethereum Mainnet `0x61e8dc3C5...` — the mainnet deployment means the subscription infrastructure already works for users paying in ETH, even before the token launches there.
+
+## Tax considerations
+
+In most developed jurisdictions, receiving tokens as part of a subscription is likely a taxable event — the tokens are treated as income at the time of receipt, valued at market price. This applies even if the subscriber holds long-term.
+
+This is a meaningful friction point for mainstream adoption and we are not able to provide tax advice. What we can do is make compliance low-effort:
+
+- The app will include a transaction export tool (CSV / standard format) showing token receipt dates, amounts, and market prices at time of receipt — suitable for sharing with a tax advisor
+- For users in jurisdictions with a small-amounts exemption (several EU countries have thresholds under which crypto transactions are not individually reportable), the $5 monthly issuance may fall below the reporting floor
+
+Subscribers should consult a tax advisor for their specific situation. The short version: keep records, and note that the $5 token component of the subscription is different from the $0.99 service fee in how it is likely to be treated.
+
+## Multi-tier and multi-track evolution
+
+The $5.99 Basic plan is the entry point, not the ceiling. As the SKU matrix matures (Basic / Pro / Elite), the LP mechanic adjusts per tier:
+
+- **Basic ($5.99)**: 80% to LP/tokens, 20% to ops — the full set-and-forget experience
+- **Pro (~$14.99)**: split shifts toward ops/AI budget given heavier vet AI usage; smaller token issuance per payment but meaningful at scale
+- **Elite (~$29.99)**: majority toward ops and AI budget; token issuance smaller but users at this tier likely already hold significant CNU
+
+For non-crypto users on IAP or PayPal tracks, the "token issuance" portion is held in a project wallet and optionally claimed later when the user links a wallet — preserving the mechanic without requiring crypto knowledge at signup.
+
+## Annual plan (future option)
+
+Offer $59.99/yr (~$5/mo discount) to reduce churn and improve cash flow predictability. Same LP mechanics apply, just one upfront LP contribution.

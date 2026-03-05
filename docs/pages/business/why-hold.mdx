@@ -1,0 +1,79 @@
+# Why Hold CNU
+
+A token is only as strong as the reasons rational people have to hold it. Speculation is not a reason — it is a consequence. This page makes the explicit economic case for holding CNU rather than selling it as soon as it is received.
+
+## The velocity problem
+
+Token velocity measures how quickly tokens change hands. High velocity suppresses price: if every subscriber immediately sells their monthly CNU allocation, buy pressure from subscriptions is cancelled out by sell pressure from those same subscribers. The LP grows but price doesn't.
+
+The design counters velocity through four distinct holding incentives:
+
+---
+
+## Holding incentive 1 — Tier access
+
+Your CNU balance determines your tier in `AccessGating`. Tiers unlock real app features: extended AI queries, priority responses, full analyses, vet finder premium placement. Selling CNU means losing tier status immediately — a direct, ongoing cost of selling.
+
+At early token prices, reaching SILVER ($100 equivalent) or GOLD ($500 equivalent) is cheap. As the price rises, the dollar threshold stays fixed but fewer tokens are needed — early holders are automatically grandfathered into their tier without buying more.
+
+---
+
+## Holding incentive 2 — Staking yield
+
+Tokens locked in `StakingVault` earn a fixed reward rate:
+
+| Lock | Rate |
+|---|---|
+| 30 days | 1% |
+| 90 days | 3% |
+| 180 days | 7% |
+| 365 days | 15% |
+
+The 15% annual rate on a 365-day stake is a meaningful yield denominated in the same asset whose appreciation you're betting on. Selling means forfeiting future yield. The longer the lock, the higher the opportunity cost of selling.
+
+Staked tokens also cannot be sold — they are locked in the contract. This mechanically removes them from circulation, reducing sell pressure simply by existing.
+
+---
+
+## Holding incentive 3 — Insurance pool membership
+
+The community health pool (Year 2+) requires an active CNU stake to participate. Members who maintain their stake earn staking rewards continuously and draw on pool funds if a qualifying vet event occurs.
+
+This is the strongest holding incentive in the stack: sell your CNU and you lose both the staking yield *and* your health coverage eligibility. For a pet owner with a senior animal, that is a very high cost of selling.
+
+---
+
+## Holding incentive 4 — Appreciation math
+
+This one is circular — "hold because price might go up" — which is why it is listed last. But the math is worth stating:
+
+A subscriber who joins at launch with CNU at $0.005 and holds for 24 months while accumulating 1,000 CNU/month has 24,000 CNU. If the medium-success scenario plays out and the token reaches $0.05 at Year 2, that position is worth $1,200 on a subscription outlay of $143.76 over the same period. An 8× return on spend, not a separate investment.
+
+The honest version: this only happens if the project executes. But the appreciation potential is real, math-backed, and tied to observable metrics (subscriber count, LP depth) that anyone can monitor.
+
+---
+
+## Why velocity stays low in practice
+
+Combining all four incentives:
+
+1. Subscribers who care about tier access don't sell — they need the balance
+2. Subscribers who stake for 365 days literally cannot sell for a year
+3. Subscribers who want health pool coverage won't unstake
+4. Subscribers who watch the LP grow have no urgency to sell
+
+The people most likely to sell are those who signed up purely speculatively, got their tokens, and have no other engagement with the app. The go-to-market strategy deliberately avoids this profile — see [Who Is This For](/business/who-is-this-for). Keeping the subscriber base app-engaged is the single most effective velocity suppressor.
+
+---
+
+## The reserve and price co-dependency
+
+One dynamic worth understanding explicitly: the subscription model issues tokens from reserve at current market price. If price is low, more tokens are issued per $5. If price is high, fewer.
+
+This creates a self-reinforcing loop in the good direction:
+- Higher price → fewer tokens issued per subscription → less supply pressure → higher price
+
+And a risk in the bad direction:
+- Lower price → more tokens issued per subscription → more supply pressure → lower price
+
+The LP depth from subscription contributions provides a floor that makes the downward loop harder to sustain. But the design only works if price and adoption grow roughly in sync. See [Risk Factors](/business/risk-factors) for the honest version of what happens if they don't.

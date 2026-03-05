@@ -1,0 +1,118 @@
+# Meteor Backend
+
+The `server/` directory is a **Meteor + React + TypeScript** application. It is the connective tissue between the Qt/C++ app, the smart contracts, and the AI layer.
+
+## Why Meteor
+
+Meteor's DDP (Distributed Data Protocol) is a reactive WebSocket protocol — the server pushes data changes to connected clients automatically. For a care widget that needs to reflect the latest pet state without polling, DDP is a natural fit: the C++ app subscribes to publications and receives incremental updates as data changes.
+
+Meteor also ships a built-in accounts system, pub/sub, and methods, which reduces boilerplate for an authenticated, multi-user backend.
+
+## Responsibilities
+
+### 1. Wallet verification and identity
+
+Users connect a wallet address. The server verifies ownership via a signed challenge (sign-in with Ethereum style) and links the wallet to the Meteor account. From that point, the wallet address is trusted and used for:
+
+- On-chain tier reads from `AccessGating`
+- Staking snapshot lookups
+- On-chain payment verification for the subscription
+
+### 2. Entitlement resolution
+
+The billing plan (Basic/Pro/Elite via IAP or PayPal) and the on-chain tier (NONE through DIAMOND via `AccessGating`) are two independent signals. The server resolves them with:
+
+```
+effective_tier = max(on_chain_tier, billing_plan_tier)
+```
+
+This is computed on every session and cached in the user's session document. The app receives the resolved tier — it doesn't need to know which source produced it.
+
+**Three payment tracks:**
+
+| Track | Mechanism | Server handling |
+|---|---|---|
+| Wallet | On-chain `SplitBuy` payment | Listens for `PaymentReceived` events, updates subscription record |
+| IAP | Apple/Google receipt | Webhook or receipt validation API, maps to billing tier |
+| PayPal | PayPal webhook | IPN/webhook → subscription record update |
+
+### 3. AI orchestration
+
+The server is the routing layer for all AI queries. The client sends a query over DDP; the server decides whether to route it to:
+
+- **Self-hosted model** — for routine queries (symptom lookup, breed info, feeding guides, basic triage). ~80% of volume. Cost ~$0.001–0.005/query.
+- **Cloud AI** (Gemini Flash / Gemini Pro / GPT-4o) — for complex multi-symptom cases, media analysis, or explicit full-analysis requests. ~20% of volume. Cost ~$0.01–0.05/query. Gated by tier.
+
+```
+Client query (DDP method)
+       │
+  Meteor server
+       │
+  ┌────┴──────────────────┐
+  │                        │
+  ▼                        ▼
+Self-hosted model      Cloud AI
+(~80% of queries)      (~20% of queries)
+  │                        │
+  └────────────────────────┘
+               │
+    Structured response → client
+```
+
+The routing decision considers: query complexity score, user tier, remaining AI credit budget for the billing period, and a cost cap per user per month.
+
+### 4. Staking snapshot indexer
+
+The server maintains a `staking_snapshots` collection, updated on each new block (or on a block interval). It calls the read-only staking methods (`getUserStakes`, `getUserSummary`, `getVaultStats`, etc.) for active users and caches the results.
+
+This prevents the C++ app from needing to make direct RPC calls on every render — the staking widget reads from the Meteor subscription instead. The snapshot is refreshed when:
+
+- A new block arrives
+- A user's wallet is linked or changed
+- A stake/unstake event is detected in the contract logs
+
+### 5. Billing webhook processing
+
+IAP receipts and PayPal webhooks arrive at an HTTP endpoint (not exposed via DDP). The server validates, maps to the internal subscription record, and updates the user's billing tier. The LP contribution portion of each payment is tracked in the `payments` collection for audit and reporting.
+
+### 6. DDP publications
+
+Key publications the C++ app subscribes to:
+
+| Publication | Data |
+|---|---|
+| `userData` | Account profile, current tier, wallet links |
+| `petProfiles` | User's pet records |
+| `careLog` | Recent care events for the widget |
+| `stakingSnapshot` | Current staking positions and rewards |
+| `aiCredits` | Remaining cloud AI budget for billing period |
+| `tokenPrice` | Cached CNU price from TWAP oracle |
+
+### 7. RPC abstraction
+
+The server holds the RPC provider configuration (Gnosis Chain, Ethereum mainnet). Contract reads are performed server-side and results are published to clients. This means:
+
+- The app doesn't need to manage RPC keys
+- Rate limiting and caching happen in one place
+- Clients on mobile/WASM don't need to make direct blockchain calls
+
+## Architecture notes
+
+The Meteor server is not a microservice. It's intentionally a single process that handles auth, data, AI routing, and event indexing. At small scale (< 10K users), this is appropriate — simpler to operate, simpler to debug. At medium scale, the AI routing and blockchain indexing can be extracted into separate workers that feed the Meteor database.
+
+Horizontal scaling uses Meteor's built-in MongoDB oplog tailing for multi-instance pub/sub sync.
+
+## Development
+
+```bash
+cd server/
+meteor run           # local development server
+meteor run --port 4000 --settings settings.dev.json
+```
+
+Environment config (`settings.json`) holds:
+
+- AI provider API keys
+- RPC endpoint URLs
+- PayPal / IAP webhook secrets
+- Fee wallet addresses (for verifying SplitBuy events)

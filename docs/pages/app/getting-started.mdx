@@ -1,0 +1,123 @@
+# Getting Started
+
+## Prerequisites
+
+### Common
+- CMake 3.20+
+- Ninja or Make
+- Python 3
+- Qt 6.10
+- Skia with GPU enabled (Ganesh + GL minimum)
+
+### Linux
+```bash
+# Build essentials
+sudo apt install clang pkg-config ninja-build
+
+# AppImage packaging (optional)
+sudo apt install patchelf squashfs-tools
+```
+
+### Windows
+- Visual Studio 2022+
+- CMake (bundled with VS or standalone)
+
+### Android
+- Android Studio or command-line SDK
+- Android NDK r25+
+- JDK 17
+
+### WebAssembly
+- Emscripten SDK (Qt 6.10 expects emsdk 4.0.7)
+- Qt 6.10 WASM kit (`wasm_singlethread` or `wasm_multithread`)
+- WASM-built Skia (`libskia.a`)
+
+## Fetch dependencies
+
+```bash
+./tools/fetch_deps.sh
+```
+
+This pulls Skia and depot_tools into `third_party/`.
+
+## Build — Linux (quickstart)
+
+```bash
+# Full build + AppImage
+./tools/build_linux.sh
+
+# Or step by step
+cmake -S . -B build/linux -DPET_BUILD_APP=ON
+cmake --build build/linux
+
+# Run
+./build/linux/petcoinai
+```
+
+### Render backend selection
+
+```bash
+./build/linux/petcoinai --render=auto      # default: Vulkan → OpenGL fallback
+./build/linux/petcoinai --render=cpu       # software / raster
+./build/linux/petcoinai --render=vulkan
+./build/linux/petcoinai --render=opengl
+```
+
+## Build — other platforms
+
+```bash
+# Windows (from Linux via Wine, or natively)
+./tools/build_windows.sh
+./tools/build_windows.ps1   # native PowerShell
+
+# macOS
+./tools/build_macos.sh
+
+# Android
+ANDROID_SDK_ROOT=... ANDROID_NDK_ROOT=... JAVA_HOME=... ./tools/build_android.sh
+
+# WebAssembly (source emsdk first)
+source ~/emsdk/emsdk_env.sh
+./tools/build_wasm.sh
+./tools/run_wasm.sh         # serves on localhost:8000
+```
+
+## Environment doctor
+
+The `tools/dev` script is the unified build entrypoint with environment checking:
+
+```bash
+./tools/dev doctor --platform linux
+./tools/dev build --platform linux
+./tools/dev package --platform linux --format appimage
+```
+
+## Run tests
+
+```bash
+ctest --test-dir build/linux
+```
+
+## Skia environment variables
+
+| Variable | Description |
+|---|---|
+| `SKIA_DIR` | Path to Skia source checkout |
+| `SKIA_OUT` | Path to Skia build output dir |
+| `SKIA_FORCE_REBUILD=1` | Force Skia rebuild |
+| `SKIA_USE_VULKAN=1` | Enable Vulkan backend |
+| `SKIA_USE_GL=1` | Enable OpenGL backend |
+| `SKIA_GRAPHITE=1` | Build with Graphite |
+| `SKIA_GANESH=1` | Build with Ganesh |
+
+## Server (Meteor backend)
+
+```bash
+cd server
+meteor run
+```
+
+Tests:
+```bash
+meteor test --once --driver-package meteortesting:mocha
+```

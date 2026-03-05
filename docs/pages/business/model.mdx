@@ -1,0 +1,84 @@
+# Revenue Model
+
+PetCoinAI has five distinct revenue streams. They are designed to layer — early stage the subscription carries the project, later stage OTC sales, sponsorships, and agri features add meaningful multipliers.
+
+## Stream 1 — Subscriptions
+
+The core recurring revenue engine. Three plan tiers are planned, each mapping to an app capability level:
+
+| Plan | Price | Effective tier | Target user |
+|---|---|---|---|
+| Basic | $5.99/mo | CLUB | Pet parents, set-and-forget |
+| Pro | ~$14.99/mo | PLATINUM | Power users, active AI vet users |
+| Elite | ~$29.99/mo | DIAMOND | Heavy users, priority API, all features |
+
+Payment is accepted via three tracks — whichever the user prefers:
+
+1. **Wallet track** — user holds CNU directly; `AccessGating.getTier()` determines access. No recurring billing, no subscription management.
+2. **App-store IAP track** — Apple or Google in-app purchase. Receipt validated server-side. Entitlements issued immediately.
+3. **PayPal / web track** — web checkout, webhook-validated. Recommended first for launch (avoids Apple/Google revenue share on web).
+
+Effective access = `max(on_chain_tier, billing_plan)`. Users can combine both — a lapsed subscription can still be covered by their on-chain tier, and a wallet holder can buy a plan for a temporary boost without staking more.
+
+**Direct take per Basic subscriber: $0.99/mo.** The remaining $5 flows to the LP via the token issuance mechanic. See [Subscription Mechanics](/business/subscription) for the full split breakdown.
+
+Each billing event internally generates a fund allocation record:
+
+| Bucket | Portion | Purpose |
+|---|---|---|
+| `operations` | 20% | API costs, hosting, dev |
+| `insurance_reserve` | variable | Pet health mutual pool funding |
+| `ai_api_budget` | variable | Cloud AI callout budget |
+| `cnu_buyback` | optional | Market buys to replenish reserve supply |
+
+The exact split per plan SKU is configurable — higher-tier plans route more to the AI budget given heavier expected usage.
+
+## Stream 2 — In-App CNU Purchases (arbitrary buy-in)
+
+Users can top up CNU at any time directly in the app — an OTC sale from reserve supply at a small premium to spot (2–3% spread). Use cases:
+
+- Moving up an access tier without a billing plan
+- Buying AI vet credits
+- Simply wanting more token exposure
+
+Revenue = **spread on OTC sales**. At volume this becomes meaningful with no marketing spend required.
+
+## Stream 3 — OTC / Seed Sales
+
+Early-stage capital from direct token sales:
+- **Friends and family** — early pricing, aligned holders
+- **Angel / strategic** — small rounds, no VC dilution
+- **Community presale** — optional on-chain presale with vesting
+
+:::warning[Keep rounds small and aligned]
+A $50K raise from 50 engaged pet owners beats $500K from a single fund that will dump on retail.
+:::
+
+## Stream 4 — Sponsored Content & Affiliate Referrals
+
+| Feature | Revenue mechanism | Est. rate |
+|---|---|---|
+| Pet food tracker | Brand sponsorship, affiliate links | $300–2,000/mo per brand |
+| Vet finder listings | Verified placement, per-booking referral | $50–300/mo + $8–15/booking |
+| Vetted push campaigns | Capped promotional sends | Negotiated per campaign |
+
+Sponsors are vetted. Quality control is the moat — users trust the platform because it doesn't shill garbage, which is what makes the placement worth paying for.
+
+## Stream 5 — Premium AI Vet Credits (token-denominated)
+
+| Action | CNU cost | Tier requirement |
+|---|---|---|
+| Routine AI query | Free | Any authenticated user |
+| Full analysis (cloud-augmented) | 10 CNU | SILVER+ or Basic plan |
+| AI diagnosis + advanced vet tooling | 25 CNU | PLATINUM+ or Pro plan |
+| Emergency triage with specialist routing | 25 CNU | PLATINUM+ or Pro plan |
+| High-rate API / priority queue | Quota-based | DIAMOND or Elite plan |
+| Agri herd health scan | 50 CNU | Agri tier |
+
+CNU spent on AI credits is partially burned and partially returned to the rewards pool — exact split tuned at launch.
+
+## Future Streams (Year 2+)
+
+- **Agri subscription tier** — $19.99–49.99/mo for small farms, multi-animal tracking, herd health alerts
+- **Pet health mutual pool** — community staking pool as a pet insurance alternative
+- **API licensing** — B2B access to the self-hosted AI model for vet telehealth startups

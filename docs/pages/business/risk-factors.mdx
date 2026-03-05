@@ -1,0 +1,102 @@
+# Risk Factors
+
+Publishing your own risk factors is unusual for a project pitching early adopters. We're doing it anyway, for two reasons: the people most worth having as early holders are the ones who read this page carefully, and transparency is the only durable moat we have.
+
+---
+
+## Reflexivity and the downward loop
+
+The subscription model creates a positive feedback loop when things are going well: more subscribers → more LP → higher price floor → more compelling early adopter pitch → more subscribers.
+
+The same loop runs in reverse. If subscriber growth stalls or churn accelerates:
+- LP contributions slow
+- Price support weakens
+- The "set and forget" story becomes harder to tell to new users
+- More cancellations, further reducing LP growth
+- Price falls further
+
+This is reflexivity — the asset and the narrative are co-dependent. No amount of good contract design eliminates it entirely. The mitigation is building genuine app utility so subscribers stay for reasons independent of token price. A subscriber who uses the AI vet feature weekly doesn't cancel because the token is down.
+
+**What we're doing about it**: prioritizing app quality and active feature development before aggressive token marketing. The order matters.
+
+---
+
+## The cold start / thin LP problem
+
+The "price floor" narrative is compelling at scale. At launch it isn't. With 50 subscribers and $250 in the LP, the token price can swing 30–50% on a single mid-size trade. Early subscribers who check their token balance and see it down 40% in week two may cancel before the LP has a chance to stabilize.
+
+**What we're doing about it**: pre-seeding the LP with founder capital before opening subscriptions, setting realistic price expectations with early subscribers, and treating the first 90 days as a "thin ice" period where we're not actively marketing the appreciation story.
+
+---
+
+## Reserve runway
+
+Subscription token issuance draws from the reserve supply. At $0.01/token with 50,000 subscribers, issuance runs at ~25M tokens/month. A 350M-token reserve lasts ~14 months at that trajectory with flat price. Token price appreciation reduces issuance (fewer tokens per $5), but the two variables are not independent — fast subscriber growth that strains the reserve is the same growth that drives appreciation.
+
+The risk is a scenario where growth is moderate (not fast enough to drive meaningful price appreciation) but sustained (slowly draining the reserve). This is addressable through proactive reserve management: buying tokens from the LP to replenish reserve when price is stable, or adjusting the subscription issuance formula.
+
+**Monitoring**: reserve balance is on-chain and public. Anyone can track the drawdown rate.
+
+---
+
+## Impermanent loss on LP positions
+
+The project contributes $5 of every subscription to the CNU/stablecoin LP. If CNU appreciates significantly, this LP position experiences impermanent loss — the project ends up holding proportionally less CNU and more stablecoin relative to simply holding the CNU outright.
+
+This is a deliberate trade-off, not an oversight. Deep liquidity is more valuable to the ecosystem than the project optimizing its own LP returns. IL only crystallizes if the LP position is withdrawn. As long as contributions continue and the LP is never fully exited, IL is an accounting concept rather than a realized loss.
+
+**The honest version**: if CNU 100×es, the LP strategy left significant value on the table compared to holding. We accept this trade-off because a 100× token with thin liquidity that no one can actually sell without crashing the price is worse than a 50× token with deep liquid markets.
+
+---
+
+## Tax treatment for subscribers
+
+In most developed jurisdictions (US, EU, UK, Australia), receiving tokens as consideration for a subscription payment is likely a taxable event — the tokens are income at the time of receipt, valued at market price. This is true even if the subscriber intends to hold long-term.
+
+This is a meaningful friction point for mainstream adoption. We are not able to provide tax advice, and the regulatory landscape is still evolving.
+
+**What subscribers should know**: consult a tax advisor. Keep records of token receipt dates and prices. The $5 portion of the subscription that becomes tokens may be treated differently than the $0.99 service fee depending on jurisdiction.
+
+**What we're doing**: building simple export tools in the app so subscribers can download a transaction history suitable for tax reporting.
+
+---
+
+## Smart contract risk
+
+The contracts have been written carefully and will be audited before mainnet token launch. Audits reduce risk; they do not eliminate it. A bug in `StakingVault` could theoretically lock staked tokens. A bug in `CNU.sol` fee logic could misdirect fees.
+
+**Mitigations in place**:
+- OpenZeppelin base contracts (battle-tested, widely audited)
+- ReentrancyGuard on all vault interactions
+- Vault migration path via `VaultBase._migrateAll()` — if a vault needs to be replaced, funds can be moved to a new contract
+- `isFinalized` flag on StakingVault enables clean migration without stranded funds
+
+---
+
+## Regulatory risk — insurance and financial products
+
+The community health pool, if marketed as insurance, triggers regulatory requirements in most jurisdictions. Token appreciation framing, if handled carelessly, can attract securities regulation attention.
+
+**Our position**: the subscription is a service. Tokens received are utility tokens redeemable for app features. The health pool is a community mutual aid fund. None of this is investment advice or an insurance product.
+
+This framing is genuine, not just regulatory posturing — the product works as described regardless of how regulators eventually classify it. But the legal landscape is uncertain and we will follow it actively.
+
+---
+
+## Single-owner contract risk
+
+At launch, the project operates with a single owner key controlling fee parameters, limit adjustments, and vault addresses. A compromised owner key could be used to adjust fees to the 7% maximum, change vault addresses to malicious addresses, or pause staking.
+
+**Mitigations**: owner key is held in hardware wallet, not on any server. Planned upgrade path to multisig (Gnosis Safe) before the project exceeds a meaningful subscriber threshold. Any owner action is immediately visible on-chain.
+
+---
+
+## What happens if the project fails
+
+If the project shuts down:
+- CNU remains on-chain indefinitely — holders keep their tokens
+- Stakers can `unstake` (with early withdrawal penalty if lock not expired) to recover principal
+- The LP remains on the DEX — tokens are still sellable
+- CharityVault funds would be distributed to whitelisted recipients
+
+There is no scenario where token holders are entirely wiped out by a project shutdown, only a scenario where the token loses most of its value due to lack of ongoing development and subscriber growth. That is a meaningful but honest distinction.

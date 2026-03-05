@@ -1,0 +1,72 @@
+# Tokenomics
+
+## Supply
+
+**Total supply: 1,000,000,000 CNU** (1 billion). Minted once at deployment — there is no mint function after genesis. Supply can only decrease over time via the burn mechanic.
+
+At launch, the full supply is held by the deployer wallet and allocated per the [reserve budget](/business/token-economics#reserve-supply-budget).
+
+## Transfer fees
+
+Every CNU transfer triggers an automatic fee split. Fees are deducted from the transferred amount before the recipient receives the remainder.
+
+| Fee | Rate | Destination |
+|---|---|---|
+| Burn | 0.5% | `address(0)` — permanently removed from supply |
+| Charity | 1% | `CharityVault` contract |
+| Rewards | 2% | `StakingVault` — distributed to active stakers |
+| **Total current fee** | **3.5%** | |
+| **Maximum allowed fee** | **7%** | Hard cap enforced in contract |
+
+The owner can adjust individual fee rates, but the contract enforces a combined ceiling of 7% — no single parameter change can exceed this limit.
+
+:::info[Fee-exempt addresses]
+The `CharityVault`, `StakingVault`, and `TreasuryVault` addresses are whitelisted and transact fee-free to avoid recursive fee loops. The deployer wallet and `SplitBuy` are also exempt.
+:::
+
+## On-chain supply controls
+
+The contract exposes owner-adjustable limits that act as circuit breakers and anti-manipulation tools. These are deliberately transparent — any change is visible on-chain.
+
+| Parameter | Default | Purpose |
+|---|---|---|
+| Max wallet size | 10,000,000 CNU (1% of supply) | Prevents excessive concentration in a single address |
+| Max transaction | 1,000,000 CNU (0.1% of supply) | Limits the size of single-block dumps |
+| Min wallet size | 50,000 CNU | Dust floor |
+| Min transaction | 10,000 CNU | Micro-transaction floor |
+
+These limits can be raised or lowered by the owner. The intent is to use them as **temporary stabilization tools** in early trading — for example, suppressing whale accumulation or large dumps during the launch window — not as permanent restrictions. As the LP deepens and the holder base matures, limits would typically be relaxed or removed.
+
+:::info[Benevolent ownership]
+The project operates with a single owner key at launch for operational simplicity. The expectation is that limits are adjusted publicly and transparently, with reasoning communicated to the community. Moving to a multisig or DAO for owner actions is a planned upgrade.
+:::
+
+## Supply dynamics over time
+
+The burn mechanic is deflationary by design. At 3.5% total fees with 0.5% burned per transfer:
+
+- Every $1,000 transferred removes $5 worth of CNU permanently
+- LP-driven trading volume (from subscription contributions) generates burn even without organic speculation
+- As the subscriber base grows, so does LP depth and trading activity, so does the burn rate
+
+Combined with the token sinks (staking lockups, AI credit spending), circulating supply growth from issuance is expected to be offset or exceeded by Year 2–3 at medium success trajectory.
+
+## Token velocity
+
+Supply mechanics only support price if tokens are actually held. High velocity — tokens received and immediately sold — cancels out LP contributions and keeps price suppressed regardless of subscriber count.
+
+The design counters velocity through stacking holding incentives: tier access requires maintaining a balance, staking locks tokens mechanically, and the health pool requires an active stake. See [Why Hold CNU](/business/why-hold) for the full case.
+
+The practical implication: subscriber quality matters more than subscriber count. An engaged subscriber using the app daily and staked for 365 days contributes more to price stability than ten subscribers who receive tokens and immediately sell.
+
+## Reward distribution
+
+The 2% rewards fee is sent directly to `StakingVault` on every transfer. The vault distributes it proportionally across stakers. See [Staking & Access Tiers](/token/staking) for lock durations and reward rates.
+
+## Charity flow
+
+The 1% charity fee accumulates in `CharityVault`. The charity admin distributes to whitelisted recipient addresses — animal welfare organizations, shelters, wildlife funds. Recipients must be explicitly whitelisted; arbitrary withdrawals are not possible.
+
+## Price oracle
+
+`UniswapV2PriceFeed` maintains a TWAP over a configurable window. This is the price source for `AccessGating` tier calculations, ensuring tier assignments reflect fair market value rather than spot manipulation.

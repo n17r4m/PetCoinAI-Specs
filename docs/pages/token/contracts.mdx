@@ -1,0 +1,127 @@
+# Contracts Reference
+
+All contracts live in `cnu/contracts/`. All contracts use Solidity 0.8.28 except the Uniswap V2 core shims (0.5.16 / 0.6.6).
+
+## CNU.sol
+
+The core ERC-20 token. Extends OpenZeppelin's `ERC20` with custom `_transfer` logic that splits fees before forwarding. Fixed supply of 1,000,000,000 CNU minted at construction.
+
+**Key functions**
+
+| Function | Description |
+|---|---|
+| `transfer(to, amount)` | Standard ERC-20; applies fee split |
+| `transferFrom(from, to, amount)` | Standard ERC-20; applies fee split |
+| `setFeeExempt(addr, exempt)` | Owner — whitelist an address from fees |
+| `setFees(burn, charity, rewards)` | Owner — adjust fee rates (combined max 7%) |
+| `setLimits(maxWallet, maxTx, minWallet, minTx)` | Owner — adjust supply control limits |
+| `updateVaults(charity, staking, treasury)` | Owner — update vault addresses |
+
+## StakingVault.sol
+
+Multi-tier staking contract. Users lock CNU for a fixed duration and earn a percentage reward on their principal, sourced from the 2% transfer fee routed here.
+
+**Tiers**: THIRTY (30d / 1%), NINETY (90d / 3%), ONE_EIGHTY (180d / 7%), THREE_SIXTY_FIVE (365d / 15%)
+
+**Key functions**
+
+| Function | Description |
+|---|---|
+| `stake(amount, tier)` | Lock `amount` CNU in the given tier |
+| `unstake(stakeId)` | Withdraw after lock expiry |
+| `unstakeEarly(stakeId)` | Withdraw before expiry; 10% penalty to CharityVault |
+| `receiveRewards(amount)` | Called by CNU contract on each transfer fee |
+| `setEarlyWithdrawalPenalty(bps)` | Owner — adjust penalty (max 2500 bps / 25%) |
+| `setPaused(bool)` | Owner — pause new stake creation |
+| `finalize()` | Owner — permanently close vault, migrate to successor |
+
+## CharityVault.sol
+
+Receives 1% of every CNU transfer plus early-withdrawal penalties from `StakingVault`. Funds are held until the charity admin distributes them to whitelisted recipients.
+
+**Key functions**
+
+| Function | Description |
+|---|---|
+| `distribute(recipient, amount)` | Admin — send funds to a whitelisted org |
+| `addRecipient(addr)` | Admin — whitelist a recipient address |
+| `removeRecipient(addr)` | Admin — remove a recipient |
+| `receiveCharity(amount)` | Called by CNU on each transfer fee |
+
+## TreasuryVault.sol
+
+Holds project operational funds. Extends `VaultBase`. Controlled by the owner (multisig recommended for production).
+
+**Key functions**
+
+| Function | Description |
+|---|---|
+| `spend(recipient, amount)` | Owner — transfer funds out for operational use |
+| `fund(amount)` | Accept incoming CNU (from OTC sales, etc.) |
+
+## AccessGating.sol
+
+Assigns every address a tier (NONE → CLUB → SILVER → GOLD → PLATINUM → DIAMOND) based on the USD value of their CNU holdings, priced via the TWAP oracle.
+
+**Default thresholds** (in quote token value, 18 decimals):
+
+| Tier | Threshold | App capability |
+|---|---|---|
+| CLUB | any CNU holding | Entry-level features, basic care loop |
+| SILVER | 100 (≈ $100) | Extended AI queries, food tracker insights |
+| GOLD | 500 (≈ $500) | Priority AI responses, vet finder premium |
+| PLATINUM | 1,000 (≈ $1,000) | AI diagnosis + advanced vet tooling; or equivalent `Pro` billing plan |
+| DIAMOND | 10,000 (≈ $10,000) | High-rate API, priority queues, all features; or equivalent `Elite` billing plan |
+
+Tier value includes both wallet CNU balance and owed staking rewards — active stakers rise through tiers faster than passive holders.
+
+Effective app access = `max(on_chain_tier, billing_plan)`. A GOLD wallet holder on a Pro subscription gets PLATINUM-equivalent access without increasing their CNU position.
+
+**Key functions**
+
+| Function | Description |
+|---|---|
+| `getTier(addr)` | Read — returns the current tier for an address |
+| `hasAccess(addr, requiredTier)` | Read — boolean gate check |
+| `getUserValue(addr)` | Read — quote-denominated value (balance + owed rewards) |
+| `setThreshold(tier, value)` | Owner — adjust a tier's minimum threshold |
+| `setPriceFeed(feed)` | Owner — update the oracle address |
+
+## UniswapV2PriceFeed.sol
+
+Wraps a Uniswap V2 pair to provide a TWAP oracle. A keeper (Hardhat task or external bot) calls `update()` periodically to advance the accumulator.
+
+**Key functions**
+
+| Function | Description |
+|---|---|
+| `update()` | Keeper — advance the TWAP accumulator |
+| `consult(token, amountIn)` | Returns TWAP-derived `amountOut` |
+
+## SplitBuy.sol
+
+Accepts payments (native coin or whitelisted ERC-20) and automatically splits them: **20% to the dev wallet, 80% to the holdings wallet**. This is the on-chain backbone of the subscription payment flow.
+
+Supports a `paymentRef` parameter — an off-chain reference ID that the backend uses to correlate a payment to a specific subscriber without storing anything sensitive on-chain.
+
+**Key functions**
+
+| Function | Description |
+|---|---|
+| `payNative(paymentRef)` | Accept xDAI/ETH payment and split |
+| `payToken(paymentRef, token, amount)` | Accept ERC-20 payment and split |
+| `previewSplit(grossAmount)` | View — calculate dev/holdings split for an amount |
+| `setRecipients(dev, holdings)` | Owner — update destination wallets |
+| `setAllowedToken(token, allowed)` | Owner — whitelist a payment token |
+
+**Deployed addresses:**
+
+| Network | Address |
+|---|---|
+| Gnosis | `0xe90d2f145Ede3C677E567FC756daC9163908Aa66` |
+| Ethereum Mainnet | `0x61e8dc3C5E66348b182D8DCEA19EA9a8339F1C16` |
+| Sepolia | `0x5139de18a05D015fbb8f712425B663FB92589E1D` |
+
+## VaultBase.sol
+
+Abstract base contract extended by `StakingVault`, `CharityVault`, and `TreasuryVault`. Provides the `cnuToken` reference, an `onlyToken` modifier, and a `_migrateAll(newVault)` helper for vault migrations. Exposes `isVault()` so the CNU contract can verify vault addresses before routing fees.

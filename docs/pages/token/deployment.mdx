@@ -1,0 +1,143 @@
+# Deployment
+
+## Prerequisites
+
+```bash
+cd cnu
+npm install
+cp .env.example .env
+# Fill in: PRIVATE_WALLET_KEY, PRIVATE_WALLET_KEY2, PRIVATE_WALLET_KEY3
+#          MAINNET_RPC_URL, SEPOLIA_RPC_URL
+# Gnosis and Chiado RPCs are hardcoded in hardhat.config.js
+```
+
+## Compile
+
+```bash
+npx hardhat compile
+```
+
+## Test
+
+```bash
+npx hardhat test
+```
+
+## Deploy — core contracts
+
+```bash
+# Local Hardhat node
+npx hardhat node
+npx hardhat deploy-core --network hardhat
+
+# Chiado testnet (Gnosis staging)
+npx hardhat deploy-core --network chiado
+
+# Gnosis mainnet
+npx hardhat deploy-core --network gnosis
+```
+
+`deploy-core` deploys CNU + all vaults in the correct order and writes addresses to `deployed.json`.
+
+## Deploy — price feed
+
+```bash
+# After deploy-core, create the DEX pair then deploy the feed
+npx hardhat create-pair --network gnosis
+npx hardhat deploy-feed --network gnosis
+```
+
+## Deploy — SplitBuy (subscription payments)
+
+```bash
+npx hardhat deploy-splitbuy --network gnosis
+# Configure which tokens are accepted as payment
+npx hardhat set-allowed-token --network gnosis
+```
+
+## Liquidity management
+
+```bash
+# Add initial liquidity to the CNU/xDAI pair
+npx hardhat add-liquidity --network gnosis
+
+# Check current liquidity position
+npx hardhat get-liquidity --network gnosis
+
+# Remove liquidity (emergency or rebalance)
+npx hardhat remove-liquidity --network gnosis
+```
+
+## Oracle keeper
+
+The TWAP oracle must be updated periodically (every 30+ minutes) for `AccessGating` to price tiers correctly. Run manually or set up a cron:
+
+```bash
+npx hardhat update-feed --network gnosis
+```
+
+## Operational tasks
+
+```bash
+# Check token/vault status summary
+npx hardhat status --network gnosis
+
+# Check wallet balances
+npx hardhat balance --network gnosis
+
+# Exclude/include an address from transfer fees
+npx hardhat exclude --network gnosis --address 0x...
+
+# Simulate a token swap (in/out)
+npx hardhat swap-in --network gnosis
+npx hardhat swap-out --network gnosis
+
+# Treasury operations
+npx hardhat treasury-fund --network gnosis
+npx hardhat treasury-spend --network gnosis
+```
+
+## Networks
+
+| Network | Chain ID | RPC |
+|---|---|---|
+| Hardhat | 31337 | `http://127.0.0.1:8545` |
+| Gnosis | 100 | `https://rpc.gnosischain.com` (hardcoded) |
+| Chiado | 10200 | `https://rpc.chiadochain.net` (hardcoded) |
+| Sepolia | 11155111 | `SEPOLIA_RPC_URL` in `.env` |
+| Ethereum Mainnet | 1 | `MAINNET_RPC_URL` in `.env` |
+
+## Deployed addresses
+
+### Gnosis Mainnet (production)
+
+| Contract | Address |
+|---|---|
+| CNU Token | `0xf87cb2b54EcD15830f8173935BBF6a1215C9fE72` |
+| Treasury | `0xf2535E49B0f9f6eBAF8C67d278fCf7977ffAE92B` |
+| Charity | `0xB24180Faf4c39CAdB353c8e40D8C3dC53064DBc0` |
+| Staking | `0x8b368E88905Eb1288aE3F30B63898c72EcbCFAA6` |
+| Price Feed | `0x9D830165b661842904c50C9953E360DAa3A263E4` |
+| Access Gate | `0x67fF4886f1bC03A2421967dFd7078d7125CaB965` |
+| SplitBuy | `0xe90d2f145Ede3C677E567FC756daC9163908Aa66` |
+| Uniswap Router | `0x1C232F01118CB8B424793ae03F870aa7D0ac7f77` |
+| wxDAI | `0xe91D153E0b41518A2Ce8Dd3D7944Fa863463a97d` |
+
+### Ethereum Mainnet
+
+| Contract | Address |
+|---|---|
+| SplitBuy | `0x61e8dc3C5E66348b182D8DCEA19EA9a8339F1C16` |
+| Uniswap V2 Router | `0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D` |
+
+*Token and vaults not yet deployed on Ethereum mainnet — Gnosis is the primary chain.*
+
+## Verification
+
+```bash
+npx hardhat verify --network gnosis <CONTRACT_ADDRESS> <constructor args...>
+```
+
+:::tip
+`deployed.json` at the repo root tracks all addresses per network. The app imports this file to resolve contract addresses at runtime — no hardcoding needed in the frontend.
+:::

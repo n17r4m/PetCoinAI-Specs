@@ -1,0 +1,43 @@
+# CNU Token Overview
+
+**CNU** (Companion Network Unit) is an ERC-20 token with built-in fee mechanics that automatically route value to charity, token burns, and staker rewards on every transfer.
+
+**Total supply: 1,000,000,000 CNU** (1 billion, fixed at mint).
+
+## Chain strategy
+
+CNU is **primarily deployed on Gnosis Chain** — a low-fee, fast EVM chain with a strong DeFi ecosystem and a values-aligned community. Because the contracts are standard Solidity/EVM, they can be deployed to any compatible chain without modification.
+
+| Network | Status | Purpose |
+|---|---|---|
+| Gnosis Mainnet | Live | Primary production deployment |
+| Ethereum Mainnet | SplitBuy live, token pending | Payment processing; full token deployment optional |
+| Chiado Testnet | Live | Gnosis staging / QA |
+| Sepolia | Live | Ethereum testnet / QA |
+| Hardhat | Local | Development |
+
+The Gnosis-first approach keeps user transaction costs negligible (sub-cent gas), which matters for frequent small interactions like AI vet credits and staking rewards. If user demand or integrations make Ethereum deployment worthwhile, the contracts are ready.
+
+## Contracts at a glance
+
+| Contract | Purpose |
+|---|---|
+| `CNU.sol` | ERC-20 token with transfer fee split |
+| `StakingVault.sol` | Multi-tier time-locked staking |
+| `CharityVault.sol` | Receives and distributes charity fees |
+| `TreasuryVault.sol` | Project treasury |
+| `AccessGating.sol` | TWAP-priced tier-based feature access |
+| `UniswapV2PriceFeed.sol` | TWAP price oracle |
+| `SplitBuy.sol` | Subscription payment splitter (20/80) |
+| `VaultBase.sol` | Shared base for vault contracts |
+
+## DEX integration
+
+CNU is paired on a Uniswap V2-compatible DEX (Honeyswap on Gnosis). The `UniswapV2PriceFeed` contract provides a time-weighted average price (TWAP) for on-chain oracle use — primarily for tier threshold calculations in `AccessGating`.
+
+## Development stack
+
+- **Solidity** 0.8.28 (plus 0.5.16 / 0.6.6 shims for Uniswap V2 core contracts)
+- **Hardhat** — compile, test, deploy, 17 custom operational tasks
+- **OpenZeppelin** — ERC-20 base, Ownable, ReentrancyGuard, SafeERC20
+- **Chai** — test assertions

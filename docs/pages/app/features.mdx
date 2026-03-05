@@ -1,0 +1,104 @@
+# Features
+
+## Widget-First Daily Care
+
+The overlay widget is the primary interaction surface. Quick-tap care actions update state immediately and trigger the reminder engine:
+
+| Action | What it logs |
+|---|---|
+| `Walked` | Walk event with timestamp |
+| `Fed` | Feeding with optional quantity |
+| `Watered` | Hydration event |
+| `Meds` | Medication adherence |
+| `Play` | Play session |
+| `Bought food` | Food purchase + depletion reset |
+
+Reminders are **supportive, not punitive** — due and overdue states are surfaced gently. The system tracks consistency over time, not just today.
+
+## Exercise and Health Tracking
+
+Behind the simple widget is a structured tracker:
+
+- **Adherence scoring** — daily and weekly consistency grades
+- **Activity logs** — duration, type, optional distance and GPS
+- **Vitals** — weight, heart rate, respiratory rate, temperature over time
+- **Trend summaries** — fed into the AI vet layer for holistic context
+- **Anomaly alerts** — flags when patterns deviate from baseline
+
+## Virtual Veterinarian AI
+
+A multi-modal health assistant that works longitudinally, not just on individual snapshots.
+
+### Input types
+- Free-text symptom and behavior notes
+- Photo uploads (skin, gait, coat, stool, etc.)
+- Short video clips
+- Scanned vet records, lab reports, discharge papers (OCR + LLM parsing)
+- Baseline vitals and tracker data
+
+### What it produces
+- Tagged symptom summaries
+- Structured lab value extraction and trend charts
+- Holistic check-ins: *"watch items," "likely stable," "needs vet soon"*
+- Evidence-linked recommendations (always shows *why*)
+
+### Safety boundaries
+- Emergency guardrails always escalate to urgent vet/ER guidance
+- No definitive diagnosis claims
+- Full audit trail of AI outputs and source inputs
+- Uncertainty and confidence language is explicit
+
+### Rollout phases
+1. Notes-first MVP — symptom notes + simple AI summary
+2. Media ingestion — photo/video metadata and analysis
+3. Document + lab extraction — OCR, structured lab storage, charting
+4. Holistic interpretation — blends all signal streams
+5. Advanced triage — stronger escalation and personalized care patterns
+
+## Staking and Wallet UI
+
+Staking is treated as a **first-class UX feature**, not a settings screen.
+
+### Stake Pulse widget
+Shows total staked, claimable now, next unlock countdown, and current tier. One-tap stake / claim / details.
+
+### Unlock Timeline
+Horizontal timeline of active stake lots colored by tier, with tap-to-preview payout and lock terms.
+
+### Tier Lift
+Shows current AccessGating tier and the delta to the next tier in quote-token value. CTA to add stake and reach the next level.
+
+### Vault Health (operator)
+Admin-facing view of total staked, liabilities, required reserves, and pause/finalized operational status.
+
+### Entitlement model
+Effective app capability = max of wallet tier (from `AccessGating`) or billing plan (Apple/Google/PayPal). Crypto-native and non-crypto users get the same access model — just different payment paths.
+
+## Proxy Pet Free Mode
+
+A full care loop experience with no real pet profile attached. Designed to let new users build habits and experience the product before deciding to add a real pet.
+
+- Reuses the full widget care loop (`Walked`, `Fed`, etc.)
+- Consistency grading (A–D) over daily and weekly windows
+- Food buy tracking and depletion projection
+- Reminder coverage for overdue care and low-food windows
+- Clean migration path: proxy history stays as "practice context," not medical history
+
+## Community Pet Care Wiki
+
+Shared knowledge layer accessible within the app:
+
+- Practical breed and species care guides
+- Confidence-tiered content (general advice vs. vet-validated guidance)
+- Moderation and safety controls
+- Interactive checklists and explainers
+
+## Rendering and Visual Quality
+
+The Skia rendering stack supports:
+
+- Animated pet sprite with mood, wobble, and cadence states
+- Skia-rendered walk map overlays (planned)
+- GPU-accelerated paths (Vulkan Graphite, OpenGL Ganesh) with CPU fallback
+- Reduced motion mode respected throughout
+- Rich widget animations: stake-lock, claim burst, tier-up morph

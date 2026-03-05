@@ -1,0 +1,65 @@
+# App Overview
+
+PetCoinAI is a **cross-platform, overlay-first** pet care application. A Qt 6.10 shell hosts a Skia-rendered widget that lives persistently on the desktop, with a full main window for deeper flows. A shared C++20 engine powers all platforms from a single codebase.
+
+## What "overlay-first" means
+
+Most pet apps are opened deliberately. PetCoinAI is *present* — a lightweight widget that surfaces care status and accepts one-tap actions without switching apps. Walked, Fed, Watered, Meds, Play: one tap, done, back to whatever you were doing.
+
+## Platform targets
+
+| Platform | Shell | Priority |
+|---|---|---|
+| Android | Qt for Android + system overlay window | Primary |
+| iOS | Qt iOS shell | Primary |
+| WebAssembly | Qt WASM (WebGL2) | Primary |
+| Linux | Qt desktop + AppImage | Additional |
+| Windows | Qt desktop | Additional |
+| macOS | Qt desktop | Additional |
+
+Android uses a system-window overlay type so the care widget floats above other apps — the Skia renderer draws directly into that overlay surface. iOS and WASM ship the same widget experience adapted to their respective windowing models.
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Shared engine | C++20 (`shared/`) |
+| Platform shells | Qt 6.10 QML + C++ (`platforms/`) |
+| Rendering | Skia — Ganesh/OpenGL + Graphite/Vulkan |
+| Backend / sync | Meteor + React + TypeScript (`server/`) |
+| Real-time protocol | Meteor DDP |
+| Build system | CMake 3.20+, Ninja |
+
+## Core experience pillars
+
+### 1. Widget-first daily care
+Quick overlay actions: `Walked`, `Fed`, `Watered`, `Meds`, `Play`, `Bought food`. Each tap updates care state and powers due/overdue reminders. Intentionally supportive — never guilt-driven.
+
+### 2. Exercise and health signal tracking
+Structured tracker for activity, care events, vitals, and trend summaries. Produces adherence scores, anomaly alerts, and historical context for the AI vet layer.
+
+### 3. Virtual Veterinarian AI
+Symptom journaling, photo and video upload, lab record ingestion (OCR + LLM), vitals trending, holistic check-ins blending all signals into a unified assessment. Safety-first: assist and escalate, never replace professional care.
+
+### 4. Wallet, entitlements, and staking
+Hybrid access model — wallet-based CNU tiers work alongside standard app-store or PayPal subscriptions. Highest entitlement wins. Staking UI (Stake Pulse, Unlock Timeline, Tier Lift) makes CNU participation visible in daily use.
+
+### 5. Proxy pet free mode
+Full care loop experience without a real pet profile. Lets users build habits before committing. Includes grading, reminders, food depletion projections, and a clean upgrade path to a real profile.
+
+### 6. Community pet care wiki
+Shared knowledge layer for practical care tips, confidence-tiered guidance, moderation controls, and interactive explainers.
+
+## Repository layout
+
+```
+app/
+├── shared/         ← C++20 engine (api/, core/, input/, draw/)
+├── platforms/      ← Qt shells (desktop/, android/, wasm/)
+├── server/         ← Meteor + React + TypeScript backend
+├── tests/          ← CTest gesture and render tests
+├── tools/          ← build, package, and dev scripts
+├── assets/         ← icons, images
+├── docs/           ← in-repo planning and spec docs
+└── CMakeLists.txt
+```

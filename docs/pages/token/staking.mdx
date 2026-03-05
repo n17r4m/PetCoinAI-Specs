@@ -1,0 +1,83 @@
+# Staking & Access Tiers
+
+## Staking
+
+CNU holders can stake tokens in `StakingVault` to earn a share of the 2% transfer reward fee. Staked tokens are locked for a chosen duration — longer locks earn a higher fixed reward rate on their principal.
+
+### Lock tiers
+
+| Tier name | Lock duration | Reward rate (on principal) |
+|---|---|---|
+| THIRTY | 30 days | 1% |
+| NINETY | 90 days | 3% |
+| ONE_EIGHTY | 180 days | 7% |
+| THREE_SIXTY_FIVE | 365 days | 15% |
+
+These rates apply to the staked principal. A 365-day stake of 10,000 CNU earns 1,500 CNU over the lock period, sourced from the vault's accumulated rewards.
+
+### Early withdrawal
+
+Unstaking before lock expiry incurs a penalty. The default penalty is **10%** of the staked principal, with a hard cap of 25% (the owner cannot set it higher). Penalty amounts are routed to the `CharityVault`, so even early exits contribute to the mission.
+
+### Vault controls
+
+The owner has two administrative flags:
+
+- **`stakingPaused`** — pauses new stake creation without affecting existing positions. Useful during contract migrations or market stress events.
+- **`isFinalized`** — permanently closes the vault to new stakes and redirects any remaining reward accrual to `CharityVault`. Used when migrating to a new staking contract version.
+
+Both are conservative controls — they protect stakers, not the project.
+
+### Staking flow
+
+```
+1. Approve StakingVault to spend your CNU
+2. Call stake(amount, tier)  →  tokens locked
+3. Rewards accrue as the vault receives the 2% transfer fee over time
+4. After lock expiry: call unstake(stakeId) to retrieve principal + rewards
+5. Early exit: unstake before expiry, 10% penalty applies
+```
+
+### How rewards accumulate
+
+Every CNU transfer sends the 2% rewards fee directly to `StakingVault`. The vault distributes proportionally to stakers weighted by their staked amount and lock tier. Rewards accrue passively — no claiming transaction needed until withdrawal.
+
+### Key read methods (used by the Meteor backend)
+
+| Method | Returns |
+|---|---|
+| `getUserStakes(user)` | All stake positions for an address |
+| `getUserSummary(user)` | Totals: staked, owed, claimable |
+| `getUserClaimableNowAll(user)` | Matured stakes ready to claim |
+| `getUserOwed(user)` | Total rewards owed across all positions |
+| `getVaultStats()` | Aggregate vault state |
+| `getVaultObligations()` | Required reserve to cover all liabilities |
+
+The Meteor server indexes these per-block and caches results in `staking_snapshots`, keeping the app UI reactive without hammering the RPC endpoint on every render.
+
+---
+
+## Access Tiers
+
+`AccessGating.sol` assigns every address a tier based on the USD value of their CNU holdings, using the TWAP oracle to price CNU against the quote token (stablecoin).
+
+### Tiers
+
+| Tier | Min holding (quote token value) |
+|---|---|
+| NONE | — |
+| CLUB | any CNU balance |
+| SILVER | $100 equivalent |
+| GOLD | $500 equivalent |
+| PLATINUM | $1,000 equivalent |
+| DIAMOND | $10,000 equivalent |
+
+Thresholds are denominated in the quote token (18 decimals), so they track USD value rather than raw CNU count. As the token appreciates, fewer CNU are needed to reach a given tier — early holders benefit automatically.
+
+For the full breakdown of what each tier unlocks in the app, see [Contracts → AccessGating](/token/contracts#accessgating).
+
+### Usage in the app
+
+The app reads `AccessGating.checkTier(userAddress)` via a read-only RPC call and unlocks UI features accordingly. No transaction or gas cost is needed to use your tier — it's a pure on-chain read.
+
+Tier thresholds are owner-adjustable, allowing the project to lower barriers as the ecosystem grows without redeploying the contract.
